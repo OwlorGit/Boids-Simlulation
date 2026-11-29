@@ -1,41 +1,34 @@
 import pygame
 import random
-from pygame.math import Vector2 
-from src.config import (
-    WIDTH, 
-    HEIGHT, 
-    CELL_SIZE, 
-    FRICTION,
-    MAX_ACCELERATION, 
-    BOIDS_SPEED, 
-    SEPARATION_FORCE, 
-    ALIGNMENT_FORCE, 
-    COHESION_FORCE, 
-    DETECTION_LIMIT
-)
+from pygame.math import Vector2
+from src.config import WIDTH, HEIGHT, CELL_SIZE, Settings
+
 
 class Boid:
-    def __init__(self):
+    def __init__(self, settings: Settings):
+        self.settings = settings
         self.radius = 1
         self.border = 1
-        self.v = 4
-        self.b = 5
+        
+        self.base = 2
+        self.height = 3
+        
         self.vel = Vector2(0, 0)
         self.accel = Vector2(0, 0)
 
         self.pos = Vector2(random.randint(self.radius, WIDTH - self.radius),
-                        random.randint(self.radius, HEIGHT - self.radius))
-        
+                           random.randint(self.radius, HEIGHT - self.radius))
+
         while self.accel == Vector2(0, 0):
             self.accel = Vector2(random.choice([-1, 0, 1]), random.choice([-1, 0, 1]))
             if self.accel.length() > 0:
                 self.accel.normalize_ip()
 
     def rotate(self):
-        point1 = Vector2(self.pos.x + 2 * self.v, self.pos.y)
-        point2 = Vector2(self.pos.x - self.v, self.pos.y - self.b)
-        point3 = Vector2(self.pos.x - self.v, self.pos.y + self.b)
-        self.points = [point1, point2, point3] 
+        point1 = Vector2(self.pos.x + 2 * self.base, self.pos.y)
+        point2 = Vector2(self.pos.x - self.base, self.pos.y - self.height)
+        point3 = Vector2(self.pos.x - self.base, self.pos.y + self.height)
+        self.points = [point1, point2, point3]
 
         if self.accel.length() > 0:
             direction = self.accel.normalize()
@@ -53,21 +46,21 @@ class Boid:
             rotated_points.append((rotate_x, rotate_y))
 
         return rotated_points
-        
 
     def draw(self, screen, color):
         rotated_points = self.rotate()
         pygame.draw.polygon(screen, color, rotated_points, self.border)
-        pygame.draw.circle(screen, color, (int(self.pos.x), int(self.pos.y)), self.radius)
+        # pygame.draw.circle(screen, color, (int(self.pos.x), int(self.pos.y)), self.radius) removes the little dot in the triangle
 
     def movement(self):
         # To prevent boids from getting infinite speed
-        if self.accel.length_squared() > MAX_ACCELERATION * MAX_ACCELERATION:
-            self.accel.scale_to_length(MAX_ACCELERATION)
+        max_acceleration = self.settings.max_acceleration
+        if self.accel.length_squared() > max_acceleration * max_acceleration:
+            self.accel.scale_to_length(max_acceleration)
 
-        self.accel *= BOIDS_SPEED
+        self.accel *= self.settings.boids_speed
         self.vel += self.accel
-        self.vel *= FRICTION
+        self.vel *= self.settings.friction
         self.pos += self.vel
 
     def wall_collision(self):
@@ -78,7 +71,7 @@ class Boid:
         if self.pos.y < self.radius:
             self.pos.y += HEIGHT
         elif self.pos.y > HEIGHT - self.radius:
-            self.pos.y -= HEIGHT  
+            self.pos.y -= HEIGHT
 
     # Applies all three Craig Reynolds forces
     def physics(self, neighbors):
@@ -86,7 +79,8 @@ class Boid:
         sep = Vector2(0, 0)
         align = Vector2(0, 0)
         center_mass = Vector2(0, 0)
-        detection_sq = DETECTION_LIMIT * DETECTION_LIMIT
+        detection_limit = self.settings.detection_limit
+        detection_sq = detection_limit * detection_limit
 
         for neighbor in neighbors:
             if neighbor is self:
@@ -106,15 +100,15 @@ class Boid:
         if count:
             # sep is normalised below, so dividing by count would be a no-op.
             if sep.length_squared() > 0:
-                self.accel += sep.normalize() * SEPARATION_FORCE
+                self.accel += sep.normalize() * self.settings.separation_force
 
             align /= count
             if align.length_squared() > 0:
-                self.accel += align.normalize() * ALIGNMENT_FORCE
+                self.accel += align.normalize() * self.settings.alignment_force
 
             coh = (center_mass / count) - self.pos
             if coh.length_squared() > 0:
-                self.accel += coh.normalize() * COHESION_FORCE
+                self.accel += coh.normalize() * self.settings.cohesion_force
 
     def locate_in_grid(self, grid):
         cell_x = int(self.pos.x // CELL_SIZE) % grid.num_rows
@@ -124,4 +118,4 @@ class Boid:
             grid.cells[(cell_x, cell_y)] = []
 
         grid.cells[(cell_x, cell_y)].append(self)
-        return cell_x, cell_y  
+        return cell_x, cell_y

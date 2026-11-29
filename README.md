@@ -16,20 +16,29 @@ boids on screen.
 
 ## Features
 
-- 500 boids by default, updated at 60 FPS.
+- 250 boids by default, updated at 60 FPS.
 - Spatial-grid neighbour search for efficient collision avoidance.
 - Toroidal (wrap-around) world edges.
 - Live on-screen stats: entity count, force weights, detection range and FPS.
+- `pygame_gui` control panel with sliders for every simulation setting, applied
+  immediately without restarting.
 
 ## Requirements
 
 - Python 3.8+
 - [pygame](https://www.pygame.org/) or [pygame-ce](https://pyga.me/)
+- [pygame_gui](https://pygame-gui.readthedocs.io/)
 
-Install the dependency:
+Install the dependencies:
 
 ```bash
-pip install pygame-ce
+pip install pygame-ce pygame_gui
+```
+
+Or, from the project root:
+
+```bash
+pip install -r requirements.txt
 ```
 
 ## Running
@@ -44,19 +53,26 @@ Close the window to quit.
 
 ## Configuration
 
-All tunable values live in `src/config.py`:
+The starting values are the fields of `Settings` in `src/config.py`. They are
+read live by the boids, grid and stats overlay, so the sliders can change them
+while the simulation is running.
 
 | Setting | Description |
 | --- | --- |
 | `WIDTH`, `HEIGHT` | Window and world size in pixels. |
-| `NUM_BOIDS` | Number of boids spawned. |
-| `BOIDS_SPEED` | How strongly acceleration translates into velocity. |
-| `MAX_ACCELERATION` | Per-frame acceleration cap. |
-| `FRICTION` | Velocity damping factor (closer to 1 = less drag). |
-| `DETECTION_LIMIT` | Neighbour search radius. |
-| `SEPARATION_FORCE` | Weight of the separation rule. |
-| `ALIGNMENT_FORCE` | Weight of the alignment rule. |
-| `COHESION_FORCE` | Weight of the cohesion rule. |
+| `CELL_SIZE` | Base size of a spatial-grid cell. |
+| `num_boids` | Number of boids spawned. |
+| `boids_speed` | How strongly acceleration translates into velocity. |
+| `max_acceleration` | Per-frame acceleration cap. |
+| `friction` | Velocity damping factor (closer to 1 = less drag). |
+| `detection_limit` | Neighbour search radius. |
+| `separation_force` | Weight of the separation rule. |
+| `alignment_force` | Weight of the alignment rule. |
+| `cohesion_force` | Weight of the cohesion rule. |
+
+The slider ranges, labels and step sizes are defined in `CONTROLS` in
+`src/control_panel.py`. The detection slider goes up to 100; the grid widens its
+neighbour search automatically when detection exceeds one cell.
 
 ## Project structure
 
@@ -64,12 +80,14 @@ All tunable values live in `src/config.py`:
 BoidsSimulation/
 ├── main.py              # Entry point
 ├── README.md
+├── requirements.txt
 └── src/
-    ├── config.py        # Tunable constants and colours
+    ├── config.py        # Settings defaults, dimensions and colours
     ├── boid.py          # Boid state, drawing and steering forces
     ├── grid.py          # Spatial grid for neighbour lookup
     ├── simulation.py    # Main loop: init, update, draw
-    └── stats.py         # On-screen statistics overlay
+    ├── stats.py         # On-screen statistics overlay
+    └── control_panel.py # pygame_gui sliders bound to Settings
 ```
 
 ## License

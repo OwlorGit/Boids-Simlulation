@@ -1,14 +1,9 @@
 import pygame
 from src.grid import SpatialGrid
 from src.boid import Boid
-from src.stats import Stats
-from src.config import (
-    WIDTH, 
-    HEIGHT, 
-    NUM_BOIDS, 
-    BLACK, 
-    WHITE
-)
+from src.control_panel import ControlPanel
+from src.config import WIDTH, HEIGHT, BLACK, WHITE, Settings
+
 
 class Simulation:
     def __init__(self):
@@ -16,21 +11,29 @@ class Simulation:
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption("Boid Simulation")
         self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont(None, 25)
         self.running = False
 
-        self.grid = SpatialGrid()
-        self.stats = Stats(self.screen, self.clock)
-        self.boids_list = []
-        for _ in range(NUM_BOIDS):
-            self.boids_list.append(Boid())
+        self.settings = Settings()
+        self.ui = ControlPanel(self.screen, self.settings)
+        self.grid = SpatialGrid(self.settings)
+        self.boids_list = [Boid(self.settings) for _ in range(self.settings.num_boids)]
 
     def events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+            self.ui.process_event(event)
+
+    def sync_boids(self):
+        """Match the boid list to the count chosen on the slider."""
+        target = self.settings.num_boids
+        while len(self.boids_list) < target:
+            self.boids_list.append(Boid(self.settings))
+        if len(self.boids_list) > target:
+            del self.boids_list[target:]
 
     def update(self):
+        self.sync_boids()
         self.grid.reset()
         boid_cell_indices = []
         for boid in self.boids_list:
@@ -49,15 +52,16 @@ class Simulation:
 
         for boid in self.boids_list:
             boid.draw(self.screen, WHITE)
-
-        self.stats.display_info()
+            
+        self.ui.draw(self.screen)
         pygame.display.flip()
 
     def run(self):
         self.running = True
         while self.running:
+            time_delta = self.clock.tick(60) / 1000.0
             self.events()
+            self.ui.update(time_delta)
             self.update()
             self.draw()
-            self.clock.tick(60)
-        pygame.quit()     
+        pygame.quit()
