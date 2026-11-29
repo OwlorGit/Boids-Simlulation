@@ -62,9 +62,8 @@ class Boid:
 
     def movement(self):
         # To prevent boids from getting infinite speed
-        if self.accel.length() > MAX_ACCELERATION:
-            self.accel.normalize_ip()
-            self.accel *= MAX_ACCELERATION
+        if self.accel.length_squared() > MAX_ACCELERATION * MAX_ACCELERATION:
+            self.accel.scale_to_length(MAX_ACCELERATION)
 
         self.accel *= BOIDS_SPEED
         self.vel += self.accel
@@ -86,36 +85,36 @@ class Boid:
         count = 0
         sep = Vector2(0, 0)
         align = Vector2(0, 0)
-        coh = Vector2(0, 0)
         center_mass = Vector2(0, 0)
+        detection_sq = DETECTION_LIMIT * DETECTION_LIMIT
 
         for neighbor in neighbors:
-            if neighbor != self:
-                distVec = self.pos - neighbor.pos
-                distance = distVec.length()
+            if neighbor is self:
+                continue
 
-                if 0 < distance < DETECTION_LIMIT:
-                    sep += distVec.normalize() / distance
-                    align += neighbor.accel
-                    center_mass += neighbor.pos
-                    count += 1
+            dist_vec = self.pos - neighbor.pos
+            dist_sq = dist_vec.length_squared()
 
-        if count > 0:
-            sep /= count 
-            if sep.length() > 0:
-                sep.normalize_ip()
-                self.accel += sep * SEPARATION_FORCE
+            if 0 < dist_sq < detection_sq:
+                # dist_vec / dist_sq == normalize(dist_vec) / distance,
+                # but skips the square root entirely.
+                sep += dist_vec / dist_sq
+                align += neighbor.accel
+                center_mass += neighbor.pos
+                count += 1
+
+        if count:
+            # sep is normalised below, so dividing by count would be a no-op.
+            if sep.length_squared() > 0:
+                self.accel += sep.normalize() * SEPARATION_FORCE
 
             align /= count
-            if align.length() > 0:
-                align.normalize_ip()
-                self.accel += align * ALIGNMENT_FORCE
+            if align.length_squared() > 0:
+                self.accel += align.normalize() * ALIGNMENT_FORCE
 
-            center_mass /= count
-            coh = center_mass - self.pos
-            if coh.length() > 0:
-                coh.normalize_ip()
-                self.accel += coh * COHESION_FORCE
+            coh = (center_mass / count) - self.pos
+            if coh.length_squared() > 0:
+                self.accel += coh.normalize() * COHESION_FORCE
 
     def locate_in_grid(self, grid):
         cell_x = int(self.pos.x // CELL_SIZE) % grid.num_rows

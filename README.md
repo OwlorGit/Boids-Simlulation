@@ -11,12 +11,12 @@ flocking behaviour:
 - **Cohesion** - steer towards the average position of nearby boids.
 
 Neighbour lookups use a spatial grid, so each boid only checks nearby cells
-instead of every other boid. This keeps the simulation fast with thousands of
+instead of every other boid. This keeps the simulation fast with hundreds of
 boids on screen.
 
 ## Features
 
-- 1000 boids by default, updated at 30 FPS.
+- 500 boids by default, updated at 60 FPS.
 - Spatial-grid neighbour search for efficient collision avoidance.
 - Toroidal (wrap-around) world edges.
 - Live on-screen stats: entity count, force weights, detection range and FPS.
