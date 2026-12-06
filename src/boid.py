@@ -38,10 +38,8 @@ class Boid:
         for p in self.points:
             center_x = p[0] - self.pos.x
             center_y = p[1] - self.pos.y
-
             rotate_x = center_x * direction.x - center_y * direction.y + self.pos.x
             rotate_y = center_x * direction.y + center_y * direction.x + self.pos.y
-
             rotated_points.append((rotate_x, rotate_y))
 
         return rotated_points
@@ -54,8 +52,9 @@ class Boid:
     def movement(self):
         # To prevent boids from getting infinite speed
         max_acceleration = self.settings.max_acceleration
-        if self.accel.length_squared() > max_acceleration * max_acceleration:
-            self.accel.scale_to_length(max_acceleration)
+        if self.accel.length() > max_acceleration:
+            self.accel.normalize_ip()
+            self.accel *= max_acceleration
 
         self.accel *= self.settings.boids_speed
         self.vel += self.accel
@@ -96,7 +95,7 @@ class Boid:
                 center_mass += neighbor.pos
                 count += 1
 
-        if count:
+        if count > 0:
             # sep is normalised below, so dividing by count would be a no-op.
             if sep.length_squared() > 0:
                 self.accel += sep.normalize() * self.settings.separation_force
@@ -108,6 +107,7 @@ class Boid:
             coh = (center_mass / count) - self.pos
             if coh.length_squared() > 0:
                 self.accel += coh.normalize() * self.settings.cohesion_force
+
 
     def locate_in_grid(self, grid):
         cell_x = int(self.pos.x // CELL_SIZE) % grid.num_rows
