@@ -30,6 +30,7 @@ THEME = {
 # title, settings attribute, (min, max), starting value, arrow-button step, decimal places used when displaying the value
 CONTROLS = [
     ("Boids", "num_boids", (10, 500), 250, 1, 0),
+    ("Obstacles", "num_obstacles", (0, 25), 10, 1, 0),
     ("Speed", "boids_speed", (0.05, 2.0), 0.5, 0.05, 2),
     ("Max accel", "max_acceleration", (0.1, 5.0), 1.0, 0.1, 1),
     ("Friction", "friction", (0.5, 1.0), 0.85, 0.01, 2),

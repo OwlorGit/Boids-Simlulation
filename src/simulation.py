@@ -1,6 +1,7 @@
 import pygame
 from src.grid import SpatialGrid
 from src.boid import Boid
+from src.obstacle import Obstacle
 from src.control_panel import ControlPanel
 from src.config import WIDTH, HEIGHT, BLACK, WHITE, Settings
 
@@ -17,6 +18,7 @@ class Simulation:
         self.ui = ControlPanel(self.screen, self.settings)
         self.grid = SpatialGrid(self.settings)
         self.boids_list = [Boid(self.settings) for _ in range(self.settings.num_boids)]
+        self.obstacle_list = [Obstacle(self.settings) for _ in range(self.settings.num_obstacles)]
 
     def events(self):
         for event in pygame.event.get():
@@ -32,8 +34,16 @@ class Simulation:
         if len(self.boids_list) > target:
             del self.boids_list[target:]
 
+    def sync_obstacles(self):
+        target = self.settings.num_obstacles
+        while len(self.obstacle_list) < target:
+            self.obstacle_list.append(Obstacle(self.settings))
+        if len(self.obstacle_list) > target:
+            del self.obstacle_list[target:]
+
     def update(self):
         self.sync_boids()
+        self.sync_obstacles()
         self.grid.reset()
         boid_cell_indices = []
         for boid in self.boids_list:
@@ -52,7 +62,10 @@ class Simulation:
 
         for boid in self.boids_list:
             boid.draw(self.screen, WHITE)
-            
+
+        for obstacle in self.obstacle_list:
+            obstacle.draw(self.screen, WHITE)
+
         self.ui.draw(self.screen)
         pygame.display.flip()
 

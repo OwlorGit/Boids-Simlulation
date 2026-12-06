@@ -3,7 +3,6 @@ import random
 from pygame.math import Vector2
 from src.config import WIDTH, HEIGHT, CELL_SIZE, Settings
 
-
 class Boid:
     def __init__(self, settings: Settings):
         self.settings = settings
