@@ -1,5 +1,6 @@
 import pygame
 import random
+import math
 from pygame.math import Vector2
 from src.config import (
     WIDTH, HEIGHT, CELL_SIZE,
@@ -55,12 +56,24 @@ class Boid:
         elif self.pos.y >= HEIGHT:
             self.pos.y -= HEIGHT
 
-    # Applies all three Craig Reynolds forces
+    def detection_FOV(self, neighbor):
+        to_neighbor = neighbor.pos - self.pos
+
+        # Calculate if boid is inside a 120 degree field view
+        # More realistic 
+        facing_rad = math.pi / 3
+        cos_threshold = math.cos(facing_rad)
+        dir_fov = self.vel.normalize() 
+        dir_to_neighbor = to_neighbor.normalize()
+        return dir_fov.dot(dir_to_neighbor) >= cos_threshold
+
+    # Applies all three Craig Reynolds forces when boids are inside a 120 FOV field
     def physics(self, neighbors):
         force = Vector2(0, 0)
         sep = Vector2(0, 0)
         align = Vector2(0, 0)
         center_mass = Vector2(0, 0)
+
         detection_limit = self.settings.detection_limit
         detection_sq = detection_limit * detection_limit
         count = 0
@@ -75,10 +88,11 @@ class Boid:
             if 0 < dist_sq < detection_sq:
                 # dist_vec / dist_sq == normalize(dist_vec) / distance,
                 # but skips the square root entirely.
-                sep += dist_vec / dist_sq
-                align += neighbor.vel
-                center_mass += neighbor.pos
-                count += 1
+                if self.detection_FOV(neighbor) == True:
+                    sep += dist_vec / dist_sq
+                    align += neighbor.vel
+                    center_mass += neighbor.pos
+                    count += 1
 
         if count > 0:
             sep /= count
