@@ -31,8 +31,7 @@ THEME = {
 CONTROLS = [
     ("Boids", "num_boids", (10, 500), 250, 1, 0),
     ("Obstacles", "num_obstacles", (0, 25), 10, 1, 0),
-    ("Speed", "boids_speed", (0.05, 2.0), 0.5, 0.05, 2),
-    ("Max accel", "max_acceleration", (0.1, 5.0), 1.0, 0.1, 1),
+    ("Speed", "accel_change", (0.05, 2.0), 0.5, 0.05, 2),
     ("Friction", "friction", (0.5, 1.0), 0.85, 0.01, 2),
     ("Detection", "detection_limit", (1, 100), 50, 1, 0),
     ("Separation", "separation_force", (0.0, 3.0), 1.0, 0.05, 2),

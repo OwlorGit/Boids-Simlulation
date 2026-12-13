@@ -16,14 +16,18 @@ LIGHT_BLUE = (173, 216, 230)
 FONT_STYLE = "Arial"
 FONT_SIZE = 12
 
+# Speed Caps
+MAX_ACCEL = 1.0
+MAX_SPEED = 3.0
+MIN_SPEED = 1.0
+
 @dataclass
 class Settings:
     # Values the control panel can hold
     
     num_boids: int = 250 
     num_obstacles: int = 10
-    boids_speed: float = 0.5
-    max_acceleration: float = 1.0
+    accel_change: float = 0.5
     friction: float = 0.85
     detection_limit: int = 50
     separation_force: float = 1.0

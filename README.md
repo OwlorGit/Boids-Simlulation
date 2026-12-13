@@ -62,8 +62,7 @@ while the simulation is running.
 | `WIDTH`, `HEIGHT` | Window and world size in pixels. |
 | `CELL_SIZE` | Base size of a spatial-grid cell. |
 | `num_boids` | Number of boids spawned. |
-| `boids_speed` | How strongly acceleration translates into velocity. |
-| `max_acceleration` | Per-frame acceleration cap. |
+| `accel_change` | How strongly acceleration translates into velocity. |
 | `friction` | Velocity damping factor (closer to 1 = less drag). |
 | `detection_limit` | Neighbour search radius. |
 | `separation_force` | Weight of the separation rule. |

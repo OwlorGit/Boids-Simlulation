@@ -1,30 +1,28 @@
 import pygame
 import random
 from pygame.math import Vector2
-from src.config import WIDTH, HEIGHT, CELL_SIZE, Settings
+from src.config import (
+    WIDTH, HEIGHT, CELL_SIZE,
+    MIN_SPEED, MAX_SPEED, MAX_ACCEL,
+    Settings
+)
 
 class Boid:
+    RADIUS = 1
+    BORDER = 1
+    TRIANGLE_BASE = 2
+    TRIANGLE_HEIGHT = 3
+
     def __init__(self, settings: Settings):
         self.settings = settings
-        self.radius = 1
-        self.border = 1
-        
-        self.base = 2
-        self.height = 3
-        
-        self.pos = Vector2(random.randint(self.radius, WIDTH - self.radius),
-                           random.randint(self.radius, HEIGHT - self.radius))
-
-        self.vel = Vector2(0, 0)
-        while self.vel == Vector2(0, 0):
-            self.vel = Vector2(random.uniform(-1, 1), random.uniform(-1, 1))
-            if self.vel.length() > 0:
-                self.vel.normalize_ip()
+        self.vel = Vector2(random.uniform(MIN_SPEED, MAX_SPEED), 0).rotate(random.uniform(0, 360))
+        self.pos = Vector2(random.uniform(self.RADIUS, WIDTH - self.RADIUS),
+                           random.uniform(self.RADIUS, HEIGHT - self.RADIUS))
 
     def rotate(self):
-        point1 = Vector2(self.pos.x + 2 * self.base, self.pos.y)
-        point2 = Vector2(self.pos.x - self.base, self.pos.y - self.height)
-        point3 = Vector2(self.pos.x - self.base, self.pos.y + self.height)
+        point1 = Vector2(self.pos.x + 2 * self.TRIANGLE_BASE, self.pos.y)
+        point2 = Vector2(self.pos.x - self.TRIANGLE_BASE, self.pos.y - self.TRIANGLE_HEIGHT)
+        point3 = Vector2(self.pos.x - self.TRIANGLE_BASE, self.pos.y + self.TRIANGLE_HEIGHT)
         points = [point1, point2, point3]
 
         if self.vel.length() > 0:
@@ -44,17 +42,16 @@ class Boid:
 
     def draw(self, screen, color):
         rotated_points = self.rotate()
-        pygame.draw.polygon(screen, color, rotated_points, self.border)
-        # pygame.draw.circle(screen, color, (int(self.pos.x), int(self.pos.y)), self.radius) removes the little dot in the triangle
+        pygame.draw.polygon(screen, color, rotated_points, self.BORDER)
 
     def wall_collision(self):
-        if self.pos.x < self.radius:
+        if self.pos.x < self.RADIUS:
             self.pos.x += WIDTH
-        elif self.pos.x > WIDTH - self.radius:
+        elif self.pos.x > WIDTH - self.RADIUS:
             self.pos.x -= WIDTH
-        if self.pos.y < self.radius:
+        if self.pos.y < self.RADIUS:
             self.pos.y += HEIGHT
-        elif self.pos.y > HEIGHT - self.radius:
+        elif self.pos.y > HEIGHT - self.RADIUS:
             self.pos.y -= HEIGHT
 
     # Applies all three Craig Reynolds forces
@@ -99,15 +96,23 @@ class Boid:
 
     def movement(self, neighbors):
         accel = self.physics(neighbors) 
-        if accel.length() > self.settings.max_acceleration:
-            accel.normalize_ip()
-            accel *= self.settings.max_acceleration
+        if accel.length() > MAX_ACCEL:
+            accel.scale_to_length(MAX_ACCEL)
 
-        accel *= self.settings.boids_speed
+        accel *= self.settings.accel_change
         self.vel += accel
         self.vel *= self.settings.friction
-        self.pos += self.vel
 
+        speed = self.vel.length()
+        if speed > 0:
+            if speed > MAX_SPEED:
+                self.vel.scale_to_length(MAX_SPEED)
+            elif speed < MIN_SPEED:
+                self.vel.scale_to_length(MIN_SPEED)
+        else:
+            self.vel += Vector2(MAX_SPEED, 0).rotate(random.uniform(0, 360))
+
+        self.pos += self.vel
 
     def locate_in_grid(self, grid):
         cell_x = int(self.pos.x // CELL_SIZE) % grid.num_rows
