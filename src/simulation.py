@@ -45,16 +45,14 @@ class Simulation:
         self.sync_boids()
         self.sync_obstacles()
         self.grid.reset()
-        boid_cell_indices = []
-        for boid in self.boids_list:
-            boid.movement()
-            boid.wall_collision()
-            cell_idx = boid.locate_in_grid(self.grid)
-            boid_cell_indices.append(cell_idx)
+
+        boid_cell_indices = [boid.locate_in_grid(self.grid) for boid in self.boids_list]
 
         for boid, (cell_x, cell_y) in zip(self.boids_list, boid_cell_indices):
             neighbors = self.grid.surrounding_boids(cell_x, cell_y)
-            boid.physics(neighbors)
+            boid.movement(neighbors)
+            boid.wall_collision()
+    
 
     def draw(self):
         self.screen.fill(BLACK)
