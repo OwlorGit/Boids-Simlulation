@@ -45,13 +45,14 @@ class Boid:
         pygame.draw.polygon(screen, color, rotated_points, self.BORDER)
 
     def wall_collision(self):
-        if self.pos.x < self.RADIUS:
+        if self.pos.x < 0:
             self.pos.x += WIDTH
-        elif self.pos.x > WIDTH - self.RADIUS:
+        elif self.pos.x >= WIDTH:
             self.pos.x -= WIDTH
-        if self.pos.y < self.RADIUS:
+
+        if self.pos.y < 0:
             self.pos.y += HEIGHT
-        elif self.pos.y > HEIGHT - self.RADIUS:
+        elif self.pos.y >= HEIGHT:
             self.pos.y -= HEIGHT
 
     # Applies all three Craig Reynolds forces
