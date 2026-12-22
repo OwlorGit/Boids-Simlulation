@@ -35,7 +35,7 @@ CONTROLS = [
     ("Detection", "detection_limit", (1, 100), 50, 1, 0),
     ("Separation", "separation_force", (0.0, 3.0), 1.5, 0.05, 2),
     ("Alignment", "alignment_force", (0.0, 3.0), 1.5, 0.05, 2),
-    ("Cohesion", "cohesion_force", (0.0, 3.0), 1.5, 0.05, 2),
+    ("Cohesion", "cohesion_force", (0.0, 3.0), 1.0, 0.05, 2),
 ]
 
 @dataclass
