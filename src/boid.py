@@ -4,7 +4,6 @@ import math
 from pygame.math import Vector2
 from src.config import (
     WIDTH, HEIGHT, CELL_SIZE,
-    MIN_SPEED, MAX_SPEED, MAX_ACCEL,
     Settings
 )
 
@@ -16,7 +15,15 @@ class Boid:
 
     def __init__(self, settings: Settings):
         self.settings = settings
-        self.vel = Vector2(random.uniform(MIN_SPEED, MAX_SPEED), 0).rotate(random.uniform(0, 360))
+
+        # Makes boids more realistic
+        # Make attributes into slider values
+        self.min_speed = 0.1
+        self.max_speed = 3.0
+        self.max_steer = 0.15
+
+        self.accel =  Vector2(0, 0)
+        self.vel = Vector2(random.uniform(self.min_speed, self.max_speed), 0).rotate(random.uniform(0, 360))
         self.pos = Vector2(random.uniform(self.RADIUS, WIDTH - self.RADIUS),
                            random.uniform(self.RADIUS, HEIGHT - self.RADIUS))
 
@@ -59,7 +66,7 @@ class Boid:
     def detection_FOV(self, neighbor):
         to_neighbor = neighbor.pos - self.pos
 
-        # Calculate if boid is inside a 120 degree field view
+        # Calculate if boid is inside a 240 degree field view
         # More realistic 
         facing_rad = math.pi / 3
         cos_threshold = math.cos(facing_rad)
@@ -67,67 +74,64 @@ class Boid:
         dir_to_neighbor = to_neighbor.normalize()
         return dir_fov.dot(dir_to_neighbor) >= cos_threshold
 
-    # Applies all three Craig Reynolds forces when boids are inside a 120 FOV field
-    def physics(self, neighbors):
-        force = Vector2(0, 0)
-        sep = Vector2(0, 0)
-        align = Vector2(0, 0)
-        center_mass = Vector2(0, 0)
+    # Using Craig Reynold model for boid movement
+    # Steering Force = Desired Velocity - Current Velocity
+    def _steer_towards(self, target_vel):
+        if target_vel.length_squared() == 0:
+            return Vector2(0, 0)
+        desired = target_vel.normalize() * self.max_speed
+        steer = desired - self.vel
+        if steer.length() > self.max_steer:
+            steer.scale_to_length(self.max_steer)
+        return steer
 
-        detection_limit = self.settings.detection_limit
-        detection_sq = detection_limit * detection_limit
-        count = 0
+    # Seperation: To prevent boids from colliding 
+    # Cohesion: To make clusters of boids 
+    # Alignement: To make boids move in the same direction
+    def steering_forces(self, neighbors):
+        normal_detect = self.settings.detection_limit ** 2
+        sep_detect = (self.settings.detection_limit / 2) ** 2
+
+        sep_sum = Vector2(0, 0)
+        align_sum = Vector2(0, 0)
+        coh_sum = Vector2(0, 0)
+        sep_count = align_count = coh_count = 0
 
         for neighbor in neighbors:
-            if neighbor is self:
-                continue
+            if neighbor is not self:
+                diff_vec = self.pos - neighbor.pos 
+                distance = diff_vec.length_squared()
+                
+                if 0 < distance < normal_detect and self.detection_FOV(neighbor) == True:
+                    coh_sum += neighbor.pos
+                    coh_count += 1
+                    
+                    align_sum += neighbor.vel
+                    align_count += 1
 
-            dist_vec = self.pos - neighbor.pos
-            dist_sq = dist_vec.length_squared()
+                if 0 < distance < sep_detect:
+                    sep_sum += diff_vec / distance
+                    sep_count += 1
 
-            if 0 < dist_sq < detection_sq:
-                # dist_vec / dist_sq == normalize(dist_vec) / distance,
-                # but skips the square root entirely.
-                if self.detection_FOV(neighbor) == True:
-                    sep += dist_vec / dist_sq
-                    align += neighbor.vel
-                    center_mass += neighbor.pos
-                    count += 1
-
-        if count > 0:
-            sep /= count
-            if sep.length_squared() > 0:
-                force += sep.normalize() * self.settings.separation_force
-
-            align /= count
-            if align.length_squared() > 0:
-                force += align.normalize() * self.settings.alignment_force
-
-            coh = (center_mass / count) - self.pos
-            if coh.length_squared() > 0:
-                force += coh.normalize() * self.settings.cohesion_force
-        
-        return force
-
-    def movement(self, neighbors):
-        accel = self.physics(neighbors) 
-        if accel.length() > MAX_ACCEL:
-            accel.scale_to_length(MAX_ACCEL)
-
-        accel *= self.settings.accel_change
-        self.vel += accel
-        self.vel *= self.settings.friction
-
-        speed = self.vel.length()
-        if speed > 0:
-            if speed > MAX_SPEED:
-                self.vel.scale_to_length(MAX_SPEED)
-            elif speed < MIN_SPEED:
-                self.vel.scale_to_length(MIN_SPEED)
+        sep = self._steer_towards(sep_sum / sep_count) if sep_count > 0 else Vector2(0, 0)
+        align = self._steer_towards(align_sum / align_count) if align_count > 0 else Vector2(0, 0)
+        if coh_count > 0:
+            center_mass = coh_sum / coh_count
+            coh = self._steer_towards(center_mass - self.pos)
         else:
-            self.vel += Vector2(MAX_SPEED, 0).rotate(random.uniform(0, 360))
+            coh = Vector2(0, 0)
+
+        self.accel += sep * self.settings.separation_force
+        self.accel += align * self.settings.alignment_force
+        self.accel += coh * self.settings.cohesion_force              
+
+    def movement(self):
+        self.vel += self.accel
+        if self.vel.length() > self.max_speed:
+            self.vel.scale_to_length(self.max_speed) 
 
         self.pos += self.vel
+        self.accel *= 0 # reset acceleration each frame 
 
     def locate_in_grid(self, grid):
         cell_x = int(self.pos.x // CELL_SIZE) % grid.num_rows

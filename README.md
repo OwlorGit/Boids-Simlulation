@@ -63,7 +63,6 @@ while the simulation is running.
 | `CELL_SIZE` | Base size of a spatial-grid cell. |
 | `num_boids` | Number of boids spawned. |
 | `accel_change` | How strongly acceleration translates into velocity. |
-| `friction` | Velocity damping factor (closer to 1 = less drag). |
 | `detection_limit` | Neighbour search radius. |
 | `separation_force` | Weight of the separation rule. |
 | `alignment_force` | Weight of the alignment rule. |
