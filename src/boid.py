@@ -7,12 +7,16 @@ from src.config import (
     Settings
 )
 
-class Boid:
-    RADIUS = 1
-    BORDER = 1
-    TRIANGLE_BASE = 2
-    TRIANGLE_HEIGHT = 3
+"""Boid can only see 120 degree field of view. More realistic"""
+FOV_COS = math.cos(math.pi / 3) 
+FOV_COS2 = FOV_COS * FOV_COS
+RADIUS = 1 
+BORDER = 1
+TRIANGLE_BASE = 2
+TRIANGLE_HEIGHT = 3
 
+
+class Boid:
     def __init__(self, settings: Settings):
         self.settings = settings
 
@@ -24,13 +28,13 @@ class Boid:
 
         self.accel =  Vector2(0, 0)
         self.vel = Vector2(random.uniform(self.min_speed, self.max_speed), 0).rotate(random.uniform(0, 360))
-        self.pos = Vector2(random.uniform(self.RADIUS, WIDTH - self.RADIUS),
-                           random.uniform(self.RADIUS, HEIGHT - self.RADIUS))
+        self.pos = Vector2(random.uniform(RADIUS, WIDTH - RADIUS),
+                           random.uniform(RADIUS, HEIGHT - RADIUS))
 
     def rotate(self):
-        point1 = Vector2(self.pos.x + 2 * self.TRIANGLE_BASE, self.pos.y)
-        point2 = Vector2(self.pos.x - self.TRIANGLE_BASE, self.pos.y - self.TRIANGLE_HEIGHT)
-        point3 = Vector2(self.pos.x - self.TRIANGLE_BASE, self.pos.y + self.TRIANGLE_HEIGHT)
+        point1 = Vector2(self.pos.x + 2 * TRIANGLE_BASE, self.pos.y)
+        point2 = Vector2(self.pos.x - TRIANGLE_BASE, self.pos.y - TRIANGLE_HEIGHT)
+        point3 = Vector2(self.pos.x - TRIANGLE_BASE, self.pos.y + TRIANGLE_HEIGHT)
         points = [point1, point2, point3]
 
         if self.vel.length() > 0:
@@ -50,7 +54,7 @@ class Boid:
 
     def draw(self, screen, color):
         rotated_points = self.rotate()
-        pygame.draw.polygon(screen, color, rotated_points, self.BORDER)
+        pygame.draw.polygon(screen, color, rotated_points, BORDER)
 
     def wall_collision(self):
         if self.pos.x < 0:
@@ -63,31 +67,29 @@ class Boid:
         elif self.pos.y >= HEIGHT:
             self.pos.y -= HEIGHT
 
-    def detection_FOV(self, neighbor):
+    def can_see(self, neighbor, facing, distance):
         to_neighbor = neighbor.pos - self.pos
-
-        # Calculate if boid is inside a 240 degree field view
-        # More realistic 
-        facing_rad = math.pi / 3
-        cos_threshold = math.cos(facing_rad)
-        dir_fov = self.vel.normalize() 
-        dir_to_neighbor = to_neighbor.normalize()
-        return dir_fov.dot(dir_to_neighbor) >= cos_threshold
-
-    # Using Craig Reynold model for boid movement
+        dot = facing.dot(to_neighbor)
+        return dot > 0 and dot * dot >= FOV_COS2 * distance
+ 
+    # Using Craig Reynolds algorithm for boid movement
     # Steering Force = Desired Velocity - Current Velocity
     def _steer_towards(self, target_vel):
         if target_vel.length_squared() == 0:
             return Vector2(0, 0)
         desired = target_vel.normalize() * self.max_speed
         steer = desired - self.vel
-        if steer.length() > self.max_steer:
+
+        max_steer_sq = self.max_steer * self.max_steer
+        if steer.length_squared() > max_steer_sq:
             steer.scale_to_length(self.max_steer)
         return steer
 
-    # Seperation: To prevent boids from colliding 
-    # Cohesion: To make clusters of boids 
-    # Alignement: To make boids move in the same direction
+    """
+    Seperation: To prevent boids from colliding 
+    Cohesion: To make clusters of boid
+    Alignement: To make boids move in the same direction 
+    """
     def steering_forces(self, neighbors):
         normal_detect = self.settings.detection_limit ** 2
         sep_detect = (self.settings.detection_limit / 2) ** 2
@@ -97,12 +99,17 @@ class Boid:
         coh_sum = Vector2(0, 0)
         sep_count = align_count = coh_count = 0
 
+        if self.vel.length_squared() > 0:
+            facing = self.vel.normalize()
+        else:
+            facing = Vector2(1, 0)
+
         for neighbor in neighbors:
             if neighbor is not self:
                 diff_vec = self.pos - neighbor.pos 
                 distance = diff_vec.length_squared()
                 
-                if 0 < distance < normal_detect and self.detection_FOV(neighbor) == True:
+                if 0 < distance < normal_detect and self.can_see(neighbor, facing, distance) == True:
                     coh_sum += neighbor.pos
                     coh_count += 1
                     
@@ -127,7 +134,8 @@ class Boid:
 
     def movement(self):
         self.vel += self.accel
-        if self.vel.length() > self.max_speed:
+        max_speed_sq = self.max_speed * self.max_speed
+        if self.vel.length_squared() > max_speed_sq:
             self.vel.scale_to_length(self.max_speed) 
 
         self.pos += self.vel
