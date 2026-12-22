@@ -20,14 +20,8 @@ class Boid:
     def __init__(self, settings: Settings):
         self.settings = settings
 
-        # Makes boids more realistic
-        # Make attributes into slider values
-        self.min_speed = 0.1
-        self.max_speed = 3.0
-        self.max_steer = 0.15
-
         self.accel =  Vector2(0, 0)
-        self.vel = Vector2(random.uniform(self.min_speed, self.max_speed), 0).rotate(random.uniform(0, 360))
+        self.vel = Vector2(self.settings.max_speed, 0).rotate(random.uniform(0, 360))
         self.pos = Vector2(random.uniform(RADIUS, WIDTH - RADIUS),
                            random.uniform(RADIUS, HEIGHT - RADIUS))
 
@@ -77,12 +71,12 @@ class Boid:
     def _steer_towards(self, target_vel):
         if target_vel.length_squared() == 0:
             return Vector2(0, 0)
-        desired = target_vel.normalize() * self.max_speed
+        desired = target_vel.normalize() * self.settings.max_speed
         steer = desired - self.vel
 
-        max_steer_sq = self.max_steer * self.max_steer
+        max_steer_sq = self.settings.max_steering ** 2
         if steer.length_squared() > max_steer_sq:
-            steer.scale_to_length(self.max_steer)
+            steer.scale_to_length(self.settings.max_steering)
         return steer
 
     """
@@ -134,9 +128,9 @@ class Boid:
 
     def movement(self):
         self.vel += self.accel
-        max_speed_sq = self.max_speed * self.max_speed
+        max_speed_sq = self.settings.max_speed ** 2 
         if self.vel.length_squared() > max_speed_sq:
-            self.vel.scale_to_length(self.max_speed) 
+            self.vel.scale_to_length(self.settings.max_speed) 
 
         self.pos += self.vel
         self.accel *= 0 # reset acceleration each frame 

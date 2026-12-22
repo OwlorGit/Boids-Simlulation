@@ -21,7 +21,8 @@ class Settings:
     
     num_boids: int = 250 
     num_obstacles: int = 10
-    accel_change: float = 0.5
+    max_speed: float = 3.0
+    max_steering: float = 0.15
     detection_limit: int = 50
     separation_force: float = 1.5
     alignment_force: float = 1.5
