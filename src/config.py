@@ -18,7 +18,6 @@ FONT_SIZE = 12
 @dataclass
 class Settings:
     # Values the control panel can hold
-    
     num_boids: int = 250 
     num_obstacles: int = 10
     max_speed: float = 3.0

@@ -61,9 +61,9 @@ class Boid:
         elif self.pos.y >= HEIGHT:
             self.pos.y -= HEIGHT
 
-    def can_see(self, neighbor, facing, distance):
-        to_neighbor = neighbor.pos - self.pos
-        dot = facing.dot(to_neighbor)
+    def can_see(self, object, facing, distance):
+        to_object = object.pos - self.pos
+        dot = facing.dot(to_object)
         return dot > 0 and dot * dot >= FOV_COS2 * distance
  
     # Using Craig Reynolds algorithm for boid movement
@@ -84,7 +84,7 @@ class Boid:
     Cohesion: To make clusters of boid
     Alignement: To make boids move in the same direction 
     """
-    def steering_forces(self, neighbors):
+    def steering_forces_boid(self, neighbors):
         normal_detect = self.settings.detection_limit ** 2
         sep_detect = (self.settings.detection_limit / 2) ** 2
 
@@ -124,7 +124,42 @@ class Boid:
 
         self.accel += sep * self.settings.separation_force
         self.accel += align * self.settings.alignment_force
-        self.accel += coh * self.settings.cohesion_force              
+        self.accel += coh * self.settings.cohesion_force
+
+    def steering_force_obstacle(self, obstacles):
+        sep_sum = 0
+        sep = Vector2(0, 0) 
+        detect_limit = self.settings.detection_limit
+
+        if self.vel.length_squared() > 0:
+            facing = self.vel.normalize()
+        else:
+            facing = Vector2(1, 0)
+
+        for obstacle in obstacles:
+            diff_vec = self.pos - obstacle.pos
+            dist_sq = diff_vec.length_squared()
+            max_range = detect_limit + obstacle.radius
+
+            if dist_sq < max_range ** 2 and dist_sq > 0:
+                if dist_sq <= obstacle.radius ** 2 or self.can_see(obstacle, facing, dist_sq):
+                    dist = diff_vec.length()
+                    edge_dist = max(1.0, diff_vec.length() - obstacle.radius)
+
+                    away = diff_vec / dist
+                    tangent = Vector2(-away.y, away.x)
+                    if tangent.dot(facing) < 0:
+                        tangent = -tangent
+
+                    avoid_dir = (facing * 0.25 
+                                 + away * 0.50 
+                                 + tangent * 0.25).normalize()
+                    sep += avoid_dir / edge_dist
+                    sep_sum += 1
+
+        sep_force = self._steer_towards(sep / sep_sum) if (sep_sum > 0) else Vector2(0, 0)
+        self.accel += sep_force * self.settings.separation_force * 2
+                  
 
     def movement(self):
         self.vel += self.accel

@@ -50,7 +50,8 @@ class Simulation:
 
         for boid, (cell_x, cell_y) in zip(self.boids_list, boid_cell_indices):
             neighbors = self.grid.surrounding_boids(cell_x, cell_y)
-            boid.steering_forces(neighbors)
+            boid.steering_forces_boid(neighbors)
+            boid.steering_force_obstacle(self.obstacle_list)
             boid.movement()
             boid.wall_collision()
     
