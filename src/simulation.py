@@ -1,7 +1,7 @@
 import pygame
 from src.grid import SpatialGrid
 from src.boid import Boid
-from src.obstacle import Obstacle
+from src.object import Object
 from src.control_panel import ControlPanel
 from src.config import WIDTH, HEIGHT, BLACK, WHITE, Settings
 
@@ -10,7 +10,7 @@ class Simulation:
     def __init__(self):
         pygame.init()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
-        pygame.display.set_caption("Boid Simulation")
+        pygame.display.set_caption("BOID SIMULATION")
         self.clock = pygame.time.Clock()
         self.running = False
 
@@ -18,7 +18,7 @@ class Simulation:
         self.ui = ControlPanel(self.screen, self.settings)
         self.grid = SpatialGrid(self.settings)
         self.boids_list = [Boid(self.settings) for _ in range(self.settings.num_boids)]
-        self.obstacle_list = [Obstacle(self.settings) for _ in range(self.settings.num_obstacles)]
+        self.obstacle_list = [Object(self.settings) for _ in range(self.settings.num_obstacles)]
 
     def events(self):
         for event in pygame.event.get():
@@ -37,7 +37,7 @@ class Simulation:
     def sync_obstacles(self):
         target = self.settings.num_obstacles
         while len(self.obstacle_list) < target:
-            self.obstacle_list.append(Obstacle(self.settings))
+            self.obstacle_list.append(Object(self.settings))
         if len(self.obstacle_list) > target:
             del self.obstacle_list[target:]
 
@@ -51,7 +51,7 @@ class Simulation:
         for boid, (cell_x, cell_y) in zip(self.boids_list, boid_cell_indices):
             neighbors = self.grid.surrounding_boids(cell_x, cell_y)
             boid.steering_forces_boid(neighbors)
-            boid.steering_force_obstacle(self.obstacle_list)
+            boid.avoid_obstacle(self.obstacle_list)
             boid.movement()
             boid.wall_collision()
     
@@ -61,7 +61,7 @@ class Simulation:
         self.grid.draw(self.screen)
 
         for boid in self.boids_list:
-            boid.draw(self.screen, WHITE)
+            boid.draw(self.screen)
 
         for obstacle in self.obstacle_list:
             obstacle.draw(self.screen, WHITE)

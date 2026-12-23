@@ -3,45 +3,43 @@ import random
 import math
 from pygame.math import Vector2
 from src.config import (
-    WIDTH, HEIGHT, CELL_SIZE,
+    WIDTH, HEIGHT, CELL_SIZE, LONELY_BLUE, CROWDED_ORANGE,
     Settings
 )
 
-"""Boid can only see 120 degree field of view. More realistic"""
+# Boid can only see 120 degree field of view. More realistic
 FOV_COS = math.cos(math.pi / 3) 
 FOV_COS2 = FOV_COS * FOV_COS
-
 BOID_RADIUS = 2
-
 RAY_LENGTH = 3 
 RAY_WIDTH = 1
-
 
 class Boid:
     def __init__(self, settings: Settings):
         self.settings = settings
 
+        self.num_neighbor = 0
         self.accel =  Vector2(0, 0)
         self.vel = Vector2(self.settings.max_speed, 0).rotate(random.uniform(0, 360))
         self.pos = Vector2(random.uniform(BOID_RADIUS, WIDTH - BOID_RADIUS),
                            random.uniform(BOID_RADIUS, HEIGHT - BOID_RADIUS))
 
-    def draw(self, screen, color):
+    def draw(self, screen):
+        color = self.heat_map(self.num_neighbor, 10, LONELY_BLUE, CROWDED_ORANGE)
         origin = self.pos
         end_ray = self.pos + self.vel * RAY_LENGTH
-        pygame.draw.line(screen, color, origin, end_ray, RAY_WIDTH)
         pygame.draw.circle(screen, color, origin, BOID_RADIUS)
+        pygame.draw.line(screen, color, origin, end_ray, RAY_WIDTH)
+        self.num_neighbor = 0
 
-    def wall_collision(self):
-        if self.pos.x < 0:
-            self.pos.x += WIDTH
-        elif self.pos.x >= WIDTH:
-            self.pos.x -= WIDTH
+    def heat_map(self, num_neighbor, max_boid, cool, warm):
+        t = max(0.0, min(1.0, num_neighbor / max_boid))
 
-        if self.pos.y < 0:
-            self.pos.y += HEIGHT
-        elif self.pos.y >= HEIGHT:
-            self.pos.y -= HEIGHT
+        r = int(cool[0] + (warm[0] - cool[0]) * t)
+        g = int(cool[1] + (warm[1] - cool[1]) * t)
+        b = int(cool[2] + (warm[2] - cool[2]) * t)
+
+        return (r, g, b)
 
     def can_see(self, object, facing, distance):
         to_object = object.pos - self.pos
@@ -107,8 +105,9 @@ class Boid:
         self.accel += sep * self.settings.separation_force
         self.accel += align * self.settings.alignment_force
         self.accel += coh * self.settings.cohesion_force
+        self.num_neighbor += coh_count
 
-    def steering_force_obstacle(self, obstacles):
+    def avoid_obstacle(self, obstacles):
         sep_sum = 0
         sep = Vector2(0, 0) 
         detect_limit = self.settings.detection_limit
@@ -140,8 +139,7 @@ class Boid:
                     sep_sum += 1
 
         sep_force = self._steer_towards(sep / sep_sum) if (sep_sum > 0) else Vector2(0, 0)
-        self.accel += sep_force * self.settings.separation_force * 2
-                  
+        self.accel += sep_force * self.settings.separation_force * 2    
 
     def movement(self):
         self.vel += self.accel
@@ -151,6 +149,17 @@ class Boid:
 
         self.pos += self.vel
         self.accel *= 0 # reset acceleration each frame 
+
+    def wall_collision(self):
+        if self.pos.x < 0:
+            self.pos.x += WIDTH
+        elif self.pos.x >= WIDTH:
+            self.pos.x -= WIDTH
+
+        if self.pos.y < 0:
+            self.pos.y += HEIGHT
+        elif self.pos.y >= HEIGHT:
+            self.pos.y -= HEIGHT
 
     def locate_in_grid(self, grid):
         cell_x = int(self.pos.x // CELL_SIZE) % grid.num_rows

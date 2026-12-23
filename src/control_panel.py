@@ -13,8 +13,8 @@ ROW_HEIGHT = 52
 THEME = {
     "#controls_panel": {
         "colours": {
-            "normal_bg": "#20252AE6",
-            "normal_border": "#3C444A",
+            "normal_bg": "rgb(32, 37, 42)",
+            "normal_border": "rgb(60, 68, 74)",
         },
         "misc": {
             "shadow_width": "0",
@@ -22,14 +22,14 @@ THEME = {
         },
     },
     "label": {
-        "colours": {"dark_bg": "#00000000"},
+        "colours": {"normal_bg": "rgb(32, 37, 42)"},
     },
 }
 
 
 # title, settings attribute, (min, max), starting value, arrow-button step, decimal places used when displaying the value
 CONTROLS = [
-    ("Boids", "num_boids", (10, 500), 250, 1, 0),
+    ("Boids", "num_boids", (10, 1000), 250, 1, 0),
     ("Obstacles", "num_obstacles", (0, 25), 10, 1, 0),
     ("Max Speed", "max_speed", (1.0, 5.0), 3.0, 0.05, 2),
     ("Max Turning", "max_steering", (0.0, 0.25), 0.15, 0.01, 2),

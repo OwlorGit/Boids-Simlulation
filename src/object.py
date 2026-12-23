@@ -3,12 +3,7 @@ import random
 from pygame import Vector2
 from src.config import HEIGHT, WIDTH, Settings
 
-
-"""
-Incoperate other objects if necssary 
-"""
-
-class Obstacle:
+class Object:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.radius = random.uniform(10, 50)
@@ -16,3 +11,4 @@ class Obstacle:
 
     def draw(self, screen, color):
         pygame.draw.circle(screen, color, self.pos, self.radius)
+
