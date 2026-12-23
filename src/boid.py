@@ -10,10 +10,11 @@ from src.config import (
 """Boid can only see 120 degree field of view. More realistic"""
 FOV_COS = math.cos(math.pi / 3) 
 FOV_COS2 = FOV_COS * FOV_COS
-RADIUS = 1 
-BORDER = 1
-TRIANGLE_BASE = 2
-TRIANGLE_HEIGHT = 3
+
+BOID_RADIUS = 2
+
+RAY_LENGTH = 3 
+RAY_WIDTH = 1
 
 
 class Boid:
@@ -22,33 +23,14 @@ class Boid:
 
         self.accel =  Vector2(0, 0)
         self.vel = Vector2(self.settings.max_speed, 0).rotate(random.uniform(0, 360))
-        self.pos = Vector2(random.uniform(RADIUS, WIDTH - RADIUS),
-                           random.uniform(RADIUS, HEIGHT - RADIUS))
-
-    def rotate(self):
-        point1 = Vector2(self.pos.x + 2 * TRIANGLE_BASE, self.pos.y)
-        point2 = Vector2(self.pos.x - TRIANGLE_BASE, self.pos.y - TRIANGLE_HEIGHT)
-        point3 = Vector2(self.pos.x - TRIANGLE_BASE, self.pos.y + TRIANGLE_HEIGHT)
-        points = [point1, point2, point3]
-
-        if self.vel.length() > 0:
-            direction = self.vel.normalize()
-        else:
-            direction = Vector2(1, 0)
-
-        rotated_points = []
-        for p in points:
-            center_x = p[0] - self.pos.x
-            center_y = p[1] - self.pos.y
-            rotate_x = center_x * direction.x - center_y * direction.y + self.pos.x
-            rotate_y = center_x * direction.y + center_y * direction.x + self.pos.y
-            rotated_points.append((rotate_x, rotate_y))
-
-        return rotated_points
+        self.pos = Vector2(random.uniform(BOID_RADIUS, WIDTH - BOID_RADIUS),
+                           random.uniform(BOID_RADIUS, HEIGHT - BOID_RADIUS))
 
     def draw(self, screen, color):
-        rotated_points = self.rotate()
-        pygame.draw.polygon(screen, color, rotated_points, BORDER)
+        origin = self.pos
+        end_ray = self.pos + self.vel * RAY_LENGTH
+        pygame.draw.line(screen, color, origin, end_ray, RAY_WIDTH)
+        pygame.draw.circle(screen, color, origin, BOID_RADIUS)
 
     def wall_collision(self):
         if self.pos.x < 0:
