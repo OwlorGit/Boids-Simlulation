@@ -8,8 +8,12 @@ from src.config import (
 )
 
 # Boid can only see 120 degree field of view. More realistic
+MAX_NEIGHBOR_COUNT = 16
+WAVE_LENGTH = 2 * math.pi
+
 FOV_COS = math.cos(math.pi / 3) 
 FOV_COS2 = FOV_COS * FOV_COS
+
 BOID_RADIUS = 2
 RAY_LENGTH = 3 
 RAY_WIDTH = 1
@@ -18,19 +22,31 @@ class Boid:
     def __init__(self, settings: Settings):
         self.settings = settings
 
+        self.phase = random.uniform(0, WAVE_LENGTH)
         self.num_neighbor = 0
+
+
         self.accel =  Vector2(0, 0)
         self.vel = Vector2(self.settings.max_speed, 0).rotate(random.uniform(0, 360))
         self.pos = Vector2(random.uniform(BOID_RADIUS, WIDTH - BOID_RADIUS),
                            random.uniform(BOID_RADIUS, HEIGHT - BOID_RADIUS))
 
     def draw(self, screen):
-        color = self.heat_map(self.num_neighbor, 10, LONELY_BLUE, CROWDED_ORANGE)
+        color = self.heat_map(self.num_neighbor, 16, LONELY_BLUE, CROWDED_ORANGE)
         origin = self.pos
         end_ray = self.pos + self.vel * RAY_LENGTH
         pygame.draw.circle(screen, color, origin, BOID_RADIUS)
         pygame.draw.line(screen, color, origin, end_ray, RAY_WIDTH)
         self.num_neighbor = 0
+
+    def wander(self):        
+        if self.num_neighbor < MAX_NEIGHBOR_COUNT:
+            self.phase += 0.05
+
+            wave_displacement = (2 * math.sin(WAVE_LENGTH/random.uniform(1.25, 1.75) * self.phase) + 
+                                 2 * math.sin(WAVE_LENGTH/random.uniform(-1.25, -1.75) * self.phase))
+
+            self.vel.rotate_ip(wave_displacement * 2 / max(1, self.num_neighbor))
 
     def heat_map(self, num_neighbor, max_boid, cool, warm):
         t = max(0.0, min(1.0, num_neighbor / max_boid))
